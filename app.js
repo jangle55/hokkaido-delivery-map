@@ -196,7 +196,7 @@ const text = u => fetch(u).then(r => { if (!r.ok) throw new Error(u + ' ' + r.st
 const paintAreas = j => { for (const f of j.features) { const o = O[f.id]; f.properties.cl = HL[o.hue][o.tint]; f.properties.cd = HD[o.hue][o.tint]; } areas = j; };
 sheetTo(1);
 try {
-  const [a, b, c] = await Promise.all(['offices.json?v=5', 'areas-lite.json?v=5', 'towns.csv?v=5'].map(text));
+  const [a, b, c] = await Promise.all(['offices.json?v=6', 'areas-lite.json?v=6', 'towns.csv?v=6'].map(text));
   O = JSON.parse(a); for (const o of O) { by[o.name] = o; (P[o.parent] ||= []).push(o); o.t = []; }
   for (const p in P) P[p].sort((x, y) => (y.name == p) - (x.name == p));
   paintAreas(JSON.parse(b));
