@@ -34,3 +34,5 @@ h1,h2,p,ul{margin:0;padding:0}ul{list-style:none}button,input{font:inherit;color
 .more{display:flex;gap:8px;flex-wrap:wrap;padding:0 24px 14px;margin:0 -24px;background:var(--soft);border-bottom:1px solid var(--line)}.more a{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:14px;background:var(--bg);color:var(--ink);font-size:14px;font-weight:700;text-decoration:none}.row.now{border-bottom:0}.two{display:flex;gap:26px}.two strong{font-size:34px!important}
 @media(min-width:900px){#base{left:420px;top:24px}.maplibregl-ctrl-bottom-left{left:412px}.maplibregl-ctrl-bottom-left,.maplibregl-ctrl-bottom-right{bottom:8px}.maplibregl-ctrl-bottom-right{right:84px}}
 .two p{white-space:nowrap}#body details a{color:var(--act)}
+.leaflet-container{font:inherit}.leaflet-bottom{bottom:calc(var(--h,44dvh) + 2px)!important}.leaflet-control-scale-line{border-color:var(--ink)!important;background:#ffffffb0!important;color:#111716!important}
+@media(min-width:900px){.leaflet-bottom{bottom:8px!important}.leaflet-bottom.leaflet-left{left:412px}.leaflet-bottom.leaflet-right{right:84px}}

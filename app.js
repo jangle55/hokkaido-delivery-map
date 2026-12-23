@@ -98,9 +98,9 @@ const zipData = () => ({ type: 'FeatureCollection', features: sel.flatMap(n => (
 /* 状態が変わったら、差分だけ地図に反映する */
 function sync() {
   if (!map) return;
-  map.setStyle(style(), { diff: true });
+  map.setStyle(map.flat ? null : style(), { diff: true });
   tags.forEach(t => t.remove()); tags = [];
-  const tag = (s, at, off = [0, 0]) => { const e = document.createElement('div'); e.className = 'tag'; e.textContent = s; tags.push(new ml.Marker({ element: e, anchor: 'bottom', offset: off }).setLngLat(at).addTo(map)); };
+  const tag = (s, at, off = [0, 0]) => { const e = document.createElement('div'); e.className = 'tag'; e.textContent = s; tags.push(map.flat ? map.marker(e, at, off, true) : new ml.Marker({ element: e, anchor: 'bottom', offset: off }).setLngLat(at).addTo(map)); };
   if (pin?.lat) tag((pin.town || short(pin.city)), [pin.lng, pin.lat], [0, -6]);
   else if (sel.length < 7) for (const n of sel) tag(n, by[n].c, [0, -4]);
   try { history.replaceState(null, '', sel.length ? '#' + sel.map(encodeURIComponent).join(',') : location.pathname + location.search); } catch {}
@@ -121,7 +121,7 @@ $('me').onclick = () => {
   say('現在地を調べています…');
   navigator.geolocation.getCurrentPosition(p => {
     const at = [p.coords.longitude, p.coords.latitude]; meMark?.remove();
-    const e = document.createElement('div'); e.className = 'me'; meMark = new ml.Marker({ element: e }).setLngLat(at).addTo(map);
+    const e = document.createElement('div'); e.className = 'me'; meMark = map.flat ? map.marker(e, at) : new ml.Marker({ element: e }).setLngLat(at).addTo(map);
     const o = O.find(o => inside(at, areas.features[o.id].geometry));
     if (!o) { list(); say('現在地は、このマップの範囲の外です。'); return; }
     if (!sel.includes(o.name)) sel.push(o.name); pin = null; $('q').value = ''; sheetTo(1); upd(); say(`現在地は${o.name}郵便局のエリアです`);
@@ -197,6 +197,8 @@ try {
   try { sel = [...new Set(location.hash.slice(1).split(',').map(decodeURIComponent))].filter(n => Object.hasOwn(by, n)); } catch { sel = []; }
   list();
   const v = sel.length ? uni(sel.map(n => by[n])) : null;
+  const gl = (() => { try { return !!document.createElement('canvas').getContext('webgl2'); } catch { return false; } })();
+  if (gl) {
   map = new ml.Map({ container: 'map', style: style(), bounds: v ? [[v[0], v[1]], [v[2], v[3]]] : HOKKAIDO, fitBoundsOptions: { padding: pad(), maxZoom: 13 }, pitch, maxPitch: 60, minZoom: 4.5, maxZoom: 18.9, attributionControl: false, localIdeographFontFamily: '"LINE Seed JP","Hiragino Sans",sans-serif', dragRotate: false });
   window.__map = map;
   map.touchZoomRotate.disableRotation();
@@ -207,6 +209,13 @@ try {
     if (deep) { const t = at('z-fill'); if (t?.p) { const r = T.find(x => x.code == t.p); if (r) return pick(r, 0); } }
     const n = (!deep && at('s-ext')?.o) || at('a-fill')?.o; if (n) { if (deep && sel.includes(n)) return; toggle(n); }
   });
+  } else {
+    const { flat } = await import('./flat.js');
+    map = flat('map', { state: () => ({ base, sel, areas, dark: dark(), selected: selData(), zips: zipData(), pin: pin?.code }) });
+    $('tilt').hidden = true;
+    map.on('office', toggle); map.on('town', c => { const r = T.find(x => x.code == c); if (r) pick(r, 0); });
+    show(); sync();
+  }
   text('areas.json').then(j => { paintAreas(JSON.parse(j)); map.getSource('areas')?.setData(areas); map.getSource('sel')?.setData(selData()); }).catch(() => {});
   dm.addEventListener('change', () => { list(); sync(); }); addEventListener('resize', () => sheetTo(snap));
   addEventListener('hashchange', () => { sel = [...new Set(location.hash.slice(1).split(',').map(decodeURIComponent))].filter(n => Object.hasOwn(by, n)); pin = null; upd(); show(); });

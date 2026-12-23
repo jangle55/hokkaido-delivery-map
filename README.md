@@ -16,4 +16,4 @@
 - 形が分からない区域の補完：[e-stat-boundary-2020](https://github.com/geolonia/e-stat-boundary-2020)（原典は総務省統計局）を加工。
 - 町名の位置の一部：Geolonia 住所データ（CC BY 4.0）。
 - 背景地図：OpenFreeMap、OpenMapTiles、© OpenStreetMap contributors、国土地理院 地理院タイル。
-- 地図の表示：MapLibre GL JS（BSD-3-Clause、`lib/maplibre-LICENSE.txt`）。
+- 地図の表示：MapLibre GL JS（BSD-3-Clause、`lib/maplibre-LICENSE.txt`）。3D描画が使えない端末では Leaflet（BSD-2-Clause、`lib/leaflet-LICENSE.txt`）。
