@@ -169,7 +169,7 @@ function list() {
     h = (a.length ? `<div class="g"><h2>郵便局</h2></div><ul>${a.slice(0, 12).map(o => offRow(o)).join('')}</ul>` : '') + (b.length ? `<div class="g"><h2>町域</h2></div>${many(b)}` : '');
   } else if (sel.length) {
     const r = now(), zc = new Set(r.map(t => t.code)).size, hh = sel.reduce((s, n) => s + by[n].hh, 0), o = by[sel[0]];
-    $('ttl').textContent = sel.length < 3 ? sel.map(n => n + '郵便局').join('、') : `${sel[0]}ほか${sel.length - 1}局`; say(sel.length == 1 ? '配達エリア（世帯数は2020年の推計）' : `郵便番号${n0(zc)}件・約${n0(hh)}世帯（2020年推計）`);
+    $('ttl').textContent = sel.length < 3 ? sel.map(n => n + '郵便局').join('、') : `${sel[0]}ほか${sel.length - 1}局`; say(sel.length == 1 ? '配達エリア（世帯数は2020年国勢調査をもとに計算）' : `郵便番号${n0(zc)}件・約${n0(hh)}世帯（2020年国勢調査）`);
     h = (pin ? `<ul>${townRow(pin)}</ul>` : '') + (sel.length == 1 ? `<div class="hero">${shape(o)}<div><p>受持郵便番号</p><ul class="codes">${o.codes.map(k => `<li>${mask(k)}</li>`).join('')}</ul>${o.ex ? `<p class="ex">他局が受け持つ番号を除く：${E(o.ex)}</p>` : ''}<p class="hh"><b>${n0(o.hh)}</b> 世帯</p><p>${o.parent != o.name ? `管轄 ${E(o.parent)}郵便局・` : ''}${E(o.cities.slice(0, 3).map(short).join('、'))}${o.cities.length > 3 ? 'ほか' : ''}・町域${n0(r.length)}件</p></div></div>` : `<ul>${sel.map(n => offRow(by[n], 1)).join('')}</ul>`)
       + `<div class="tools"><button class="pill" data-a="clear">選択をすべて外す</button><button class="pill" data-a="csv">一覧をコピー（CSV）</button></div><div class="g"><h2>町域</h2></div>${many(r.filter(t => t != pin))}`;
   } else {
@@ -186,7 +186,7 @@ $('list').onclick = e => {
   if (s.o) { if (sel.includes(s.o) && !$('q').value) { const v = by[s.o].b; go([[v[0], v[1]], [v[2], v[3]]]); } else { $('q').value = ''; if (!sel.includes(s.o)) sel.push(s.o); pin = null; sheetTo(1); upd(); show(); } }
   else if (s.x) toggle(s.x); else if (s.p) { sel = P[s.p].map(o => o.name); pin = null; sheetTo(1); upd(); show(); } else if (s.t) pick(T[s.t]);
   else if (s.a == 'more') { lim += 200; list(); } else if (s.a == 'clear') { sel = []; pin = null; upd(); show(); }
-  else if (s.a == 'csv') { const q = v => '"' + String(v).replace(/"/g, '""') + '"'; navigator.clipboard.writeText('集配局,管轄局,受持番号,郵便番号,市区町村,町域,範囲,世帯数2020年推計\n' + now().map(t => [t.o.name, t.o.parent, t.o.codes.map(mask).join(' '), fmt(t.code), t.city, t.town, t.note, t.hh].map(q).join(',')).join('\n')).then(() => b.textContent = 'コピーしました', () => b.textContent = 'コピーできませんでした'); }
+  else if (s.a == 'csv') { const q = v => '"' + String(v).replace(/"/g, '""') + '"'; navigator.clipboard.writeText('集配局,管轄局,受持番号,郵便番号,市区町村,町域,範囲,世帯数2020年国勢調査\n' + now().map(t => [t.o.name, t.o.parent, t.o.codes.map(mask).join(' '), fmt(t.code), t.city, t.town, t.note, t.hh].map(q).join(',')).join('\n')).then(() => b.textContent = 'コピーしました', () => b.textContent = 'コピーできませんでした'); }
 };
 $('q').oninput = () => { lim = 80; list(); $('body').scrollTop = 0; }; $('q').onfocus = () => { if (!wide.matches) sheetTo(2); }; $('q').onkeydown = e => { if (e.key == 'Enter') e.target.blur(); };
 $('clr').onclick = () => { $('q').value = ''; list(); sheetTo(1); };
@@ -196,7 +196,7 @@ const text = u => fetch(u).then(r => { if (!r.ok) throw new Error(u + ' ' + r.st
 const paintAreas = j => { for (const f of j.features) { const o = O[f.id]; f.properties.cl = HL[o.hue][o.tint]; f.properties.cd = HD[o.hue][o.tint]; } areas = j; };
 sheetTo(1);
 try {
-  const [a, b, c] = await Promise.all(['offices.json?v=3', 'areas-lite.json?v=3', 'towns.csv?v=3'].map(text));
+  const [a, b, c] = await Promise.all(['offices.json?v=4', 'areas-lite.json?v=4', 'towns.csv?v=4'].map(text));
   O = JSON.parse(a); for (const o of O) { by[o.name] = o; (P[o.parent] ||= []).push(o); o.t = []; }
   for (const p in P) P[p].sort((x, y) => (y.name == p) - (x.name == p));
   paintAreas(JSON.parse(b));
