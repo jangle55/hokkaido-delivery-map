@@ -1,2 +1,19 @@
-# hokkaido-delivery-map
-北海道 配布エリアマップ
+# 北海道 配布エリアマップ
+
+集配郵便局273局の配達エリア（推定）を、実際の地図の上に色分けして表示する静的ページです。
+
+日本郵便の公式な配達区域ではありません。
+
+## 公開のしかた
+
+1. Settings → General → 一番下の「Change visibility」で Public に変更
+2. Settings → Pages → Source「Deploy from a branch」→ Branch「main」「/ (root)」→ Save
+
+## データの出典と利用条件
+
+- 担当局：Wikipedia「北海道の郵便番号」（CC BY-SA 4.0）。元の資料は日本郵便「郵便区番号一覧」。`offices.json`、`towns.csv`、`areas*.json`、`z/` の局の割り当ては、これを加工したものです（同ライセンス）。
+- エリアの形と世帯数：[jp-postal-polygons](https://github.com/Krekun/jp-postal-polygons) v2026.12.3（Kuretan、CC BY 4.0）を加工。原典は総務省統計局「令和2年国勢調査 小地域（町丁・字等別）境界データ」、国土交通省「位置参照情報」、日本郵便「郵便番号データ」、デジタル庁「アドレス・ベース・レジストリ」。非公式の推定データで、測量には使えません。
+- 形が分からない区域の補完：[e-stat-boundary-2020](https://github.com/geolonia/e-stat-boundary-2020)（原典は総務省統計局）を加工。
+- 町名の位置の一部：Geolonia 住所データ（CC BY 4.0）。
+- 背景地図：OpenFreeMap、OpenMapTiles、© OpenStreetMap contributors、国土地理院 地理院タイル。
+- 地図の表示：MapLibre GL JS（BSD-3-Clause、`lib/maplibre-LICENSE.txt`）。
