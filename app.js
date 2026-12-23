@@ -109,8 +109,11 @@ function sync() {
 
 /* ---------- 視点 ---------- */
 const hs = () => [112, Math.round(innerHeight * .44), innerHeight - 76];
-const pad = () => wide.matches ? { top: 90, bottom: 50, left: 430, right: 90 } : { top: 140, bottom: Math.min(hs()[snap], innerHeight * .5) + 24, left: 22, right: 62 };
+const small = () => document.body.classList.contains('min');
+const pad = () => wide.matches ? (small() ? { top: 190, bottom: 50, left: 40, right: 90 } : { top: 90, bottom: 50, left: 430, right: 90 }) : { top: 140, bottom: Math.min(hs()[snap], innerHeight * .5) + 24, left: 22, right: 62 };
 const go = (b, max = 13) => map?.fitBounds(b, { padding: pad(), maxZoom: max, pitch, bearing: 0, duration: calm.matches ? 0 : 900 });
+/* 余白は offset で渡す。padding で渡すと地図に残り、次の移動ができなくなる */
+const jump = (center, zoom) => { const p = pad(), duration = calm.matches ? 0 : 1200; map.flyTo({ center, zoom, pitch, duration, ...(map.flat ? { padding: p } : { offset: [(p.left - p.right) / 2, (p.top - p.bottom) / 2] }) }); };
 const uni = a => a.reduce((b, o) => [Math.min(b[0], o.b[0]), Math.min(b[1], o.b[1]), Math.max(b[2], o.b[2]), Math.max(b[3], o.b[3])], [180, 90, -180, -90]);
 const show = () => { if (!sel.length) return go(HOKKAIDO); const b = uni(sel.map(n => by[n])); go([[b[0], b[1]], [b[2], b[3]]]); };
 $('in').onclick = () => map.zoomIn(); $('out').onclick = () => map.zoomOut(); $('home').onclick = () => go(HOKKAIDO);
@@ -125,7 +128,7 @@ $('me').onclick = () => {
     const o = O.find(o => inside(at, areas.features[o.id].geometry));
     if (!o) { list(); say('現在地は、このマップの範囲の外です。'); return; }
     if (!sel.includes(o.name)) sel.push(o.name); pin = null; $('q').value = ''; sheetTo(1); upd(); say(`現在地は${o.name}郵便局のエリアです`);
-    map.flyTo({ center: at, zoom: 14, pitch, padding: pad(), duration: calm.matches ? 0 : 1200 });
+    jump(at, 14);
   }, () => { list(); say('現在地を取得できませんでした。ブラウザの位置情報の許可を確認してください。'); }, { enableHighAccuracy: true, timeout: 12000 });
 };
 function inside([x, y], g) { return g.coordinates.some(p => { let n = false; for (const r of p) for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const a = r[i], b = r[j]; if ((a[1] > y) != (b[1] > y) && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) n = !n; } return n; }); }
@@ -141,14 +144,20 @@ const up = () => { if (!dr) return; sheet.classList.remove('drag'); const h = sh
 for (const i of ['grip', 'head']) { $(i).onpointerdown = down; $(i).onpointermove = move; $(i).onpointerup = $(i).onpointercancel = up; }
 $('grip').onclick = () => { if (skip) { skip = 0; return; } sheetTo(snap == 2 ? 0 : snap + 1); };
 
+/* 受持郵便番号の表示。3桁の区は 001-＊＊＊＊、5桁の区は 061-32＊＊、個別の番号はそのまま */
+const mask = k => k.length == 3 ? k + '-＊＊＊＊' : k.length == 5 ? k.slice(0, 3) + '-' + k.slice(3) + '＊＊' : fmt(k);
+/* PCで左の一覧を縮小する */
+function mini(on) { document.body.classList.toggle('min', on); $('mini').setAttribute('aria-expanded', !on); $('mini').querySelector('span').textContent = on ? '一覧を開く' : '縮小'; try { localStorage.setItem('mini', on ? '1' : ''); } catch {} }
+$('mini').onclick = () => mini(!small());
+try { mini(localStorage.getItem('mini') == '1'); } catch { mini(false); }
 const shape = o => `<svg class="shp" viewBox="0 0 44 44" aria-hidden="true"><path fill="${colr(o)}" stroke="${colr(o)}" stroke-width="1" stroke-linejoin="round" d="${o.d}"/></svg>`;
-const offRow = (o, rm) => `<li class="row">${shape(o)}<button class="t" data-o="${E(o.name)}"><b>${E(o.name)}郵便局</b><br><em>${o.parent != o.name ? '管轄 ' + E(o.parent) + '・' : ''}${E(o.cities.slice(0, 3).map(short).join('、'))}${o.cities.length > 3 ? 'ほか' : ''}</em></button>${rm ? `<button class="x" data-x="${E(o.name)}" aria-label="${E(o.name)}を外す">×</button>` : `<em>${n0(o.hh)}<small>世帯</small></em>`}</li>`;
+const offRow = (o, rm) => `<li class="row">${shape(o)}<button class="t" data-o="${E(o.name)}"><b>${E(o.name)}郵便局</b><br><em>${o.parent != o.name ? '管轄 ' + E(o.parent) + '・' : ''}${E(o.cities.slice(0, 3).map(short).join('、'))}${o.cities.length > 3 ? 'ほか' : ''}・${n0(o.hh)}世帯</em>${rm ? `<br><em class="cs">${o.codes.slice(0, 4).map(mask).join('　')}${o.codes.length > 4 ? '　ほか' : ''}</em>` : ''}</button>${rm ? `<button class="x" data-x="${E(o.name)}" aria-label="${E(o.name)}を外す">×</button>` : `<span class="cd"><b>${mask(o.codes[0])}</b>${o.codes.length > 1 ? `<em>ほか${o.codes.length - 1}区</em>` : ''}</span>`}</li>`;
 const gmap = t => 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(t.lat ? `${t.lat},${t.lng}` : `北海道${t.city}${t.town}`);
 const townRow = t => { const q = $('q').value.trim(); return `<li><div class="row${t == pin ? ' now' : ''}">${sel.length > 1 || q ? `<span class="d" style="background:${colr(t.o)}"></span>` : ''}<button class="t" data-t="${t.i}"><span class="n">${fmt(t.code)}</span>　${E(t.town || '町名の掲載がない地域')}<br><em>${E(short(t.city))}${t.note ? '・' + E(t.note) : ''}${q ? '・<b style="font-size:14px;color:var(--ink)">' + E(t.o.name) + '郵便局</b>' : ''}${t.lat ? '' : '・地図の位置なし'}</em></button>${t.hh !== '' ? `<em>${n0(t.hh)}<small>世帯</small></em>` : ''}</div>${t == pin ? `<div class="more"><a href="${E(gmap(t))}" target="_blank" rel="noopener">Googleマップで開く</a><a href="${URLZ + E(t.code)}" target="_blank" rel="noopener">日本郵便で確認</a></div>` : ''}</li>`; };
 const many = r => `<ul>${r.slice(0, lim).map(townRow).join('')}</ul>${r.length > lim ? `<div class="tools"><button class="pill" data-a="more">さらに表示（残り${n0(r.length - lim)}件）</button></div>` : ''}`;
 function find() {
   const q = $('q').value.normalize('NFKC').trim(), d = q.replace(/[-ー−\s〒]/g, ''), k = q.replace(/[ぁ-ん]/g, c => String.fromCharCode(c.charCodeAt() + 96)), w = q.split(/\s+/), n = q.replace(/(郵便)?局$/, '');
-  if (/^\d{2,7}$/.test(d)) return [[], T.filter(t => t.code.startsWith(d))];
+  if (/^\d{2,7}$/.test(d)) { const b = T.filter(t => t.code.startsWith(d)); return [[...new Set(b.map(t => t.o))], b]; }
   const a = O.filter(o => o.name.includes(n) || o.parent == n || o.cities.some(c => c.includes(n))).sort((x, y) => (y.name == n) - (x.name == n) || y.name.includes(n) - x.name.includes(n));
   const b = T.filter(t => w.every(v => t.txt.includes(v)) || t.kana.includes(k)); return [a.length ? a : [...new Set(b.map(t => t.o))].slice(0, 6), b];
 }
@@ -161,7 +170,7 @@ function list() {
   } else if (sel.length) {
     const r = now(), zc = new Set(r.map(t => t.code)).size, hh = sel.reduce((s, n) => s + by[n].hh, 0), o = by[sel[0]];
     $('ttl').textContent = sel.length < 3 ? sel.map(n => n + '郵便局').join('、') : `${sel[0]}ほか${sel.length - 1}局`; say(sel.length == 1 ? '配達エリア（世帯数は2020年の推計）' : `郵便番号${n0(zc)}件・約${n0(hh)}世帯（2020年推計）`);
-    h = (pin ? `<ul>${townRow(pin)}</ul>` : '') + (sel.length == 1 ? `<div class="hero">${shape(o)}<div><div class="two"><div><p>世帯数</p><strong>${n0(o.hh)}</strong></div><div><p>郵便番号</p><strong>${n0(zc)}</strong></div></div><p>${o.parent != o.name ? `管轄 ${E(o.parent)}郵便局・` : ''}${E(o.cities.slice(0, 3).map(short).join('、'))}${o.cities.length > 3 ? 'ほか' : ''}</p></div></div>` : `<ul>${sel.map(n => offRow(by[n], 1)).join('')}</ul>`)
+    h = (pin ? `<ul>${townRow(pin)}</ul>` : '') + (sel.length == 1 ? `<div class="hero">${shape(o)}<div><p>受持郵便番号</p><ul class="codes">${o.codes.map(k => `<li>${mask(k)}</li>`).join('')}</ul>${o.ex ? `<p class="ex">他局が受け持つ番号を除く：${E(o.ex)}</p>` : ''}<p class="hh"><b>${n0(o.hh)}</b> 世帯</p><p>${o.parent != o.name ? `管轄 ${E(o.parent)}郵便局・` : ''}${E(o.cities.slice(0, 3).map(short).join('、'))}${o.cities.length > 3 ? 'ほか' : ''}・町域${n0(r.length)}件</p></div></div>` : `<ul>${sel.map(n => offRow(by[n], 1)).join('')}</ul>`)
       + `<div class="tools"><button class="pill" data-a="clear">選択をすべて外す</button><button class="pill" data-a="csv">一覧をコピー（CSV）</button></div><div class="g"><h2>町域</h2></div>${many(r.filter(t => t != pin))}`;
   } else {
     $('ttl').textContent = '北海道 配布エリアマップ'; say(`集配局${O.length}局、郵便番号${n0(new Set(T.map(t => t.code)).size)}件`);
@@ -171,13 +180,13 @@ function list() {
 }
 function upd() { lim = 80; list(); $('body').scrollTop = 0; sync(); }
 function toggle(n) { pin = null; $('q').value = ''; sel = sel.includes(n) ? sel.filter(x => x != n) : [...sel, n]; if (snap != 1) sheetTo(1); upd(); show(); }
-function pick(t, fly = 1) { pin = t; $('q').value = ''; if (!sel.includes(t.o.name)) sel.push(t.o.name); sheetTo(1); upd(); if (!fly) return; if (t.lat) map.flyTo({ center: [t.lng, t.lat], zoom: 14.2, pitch, padding: pad(), duration: calm.matches ? 0 : 1200 }); else show(); }
+function pick(t, fly = 1) { pin = t; $('q').value = ''; if (!sel.includes(t.o.name)) sel.push(t.o.name); sheetTo(1); upd(); if (!fly) return; if (t.lat) jump([t.lng, t.lat], 14.2); else show(); }
 $('list').onclick = e => {
   const b = e.target.closest('button'); if (!b) return; const s = b.dataset;
   if (s.o) { if (sel.includes(s.o) && !$('q').value) { const v = by[s.o].b; go([[v[0], v[1]], [v[2], v[3]]]); } else { $('q').value = ''; if (!sel.includes(s.o)) sel.push(s.o); pin = null; sheetTo(1); upd(); show(); } }
   else if (s.x) toggle(s.x); else if (s.p) { sel = P[s.p].map(o => o.name); pin = null; sheetTo(1); upd(); show(); } else if (s.t) pick(T[s.t]);
   else if (s.a == 'more') { lim += 200; list(); } else if (s.a == 'clear') { sel = []; pin = null; upd(); show(); }
-  else if (s.a == 'csv') { const q = v => '"' + String(v).replace(/"/g, '""') + '"'; navigator.clipboard.writeText('集配局,管轄局,郵便番号,市区町村,町域,範囲,世帯数2020年推計\n' + now().map(t => [t.o.name, t.o.parent, fmt(t.code), t.city, t.town, t.note, t.hh].map(q).join(',')).join('\n')).then(() => b.textContent = 'コピーしました', () => b.textContent = 'コピーできませんでした'); }
+  else if (s.a == 'csv') { const q = v => '"' + String(v).replace(/"/g, '""') + '"'; navigator.clipboard.writeText('集配局,管轄局,受持番号,郵便番号,市区町村,町域,範囲,世帯数2020年推計\n' + now().map(t => [t.o.name, t.o.parent, t.o.codes.map(mask).join(' '), fmt(t.code), t.city, t.town, t.note, t.hh].map(q).join(',')).join('\n')).then(() => b.textContent = 'コピーしました', () => b.textContent = 'コピーできませんでした'); }
 };
 $('q').oninput = () => { lim = 80; list(); $('body').scrollTop = 0; }; $('q').onfocus = () => { if (!wide.matches) sheetTo(2); }; $('q').onkeydown = e => { if (e.key == 'Enter') e.target.blur(); };
 $('clr').onclick = () => { $('q').value = ''; list(); sheetTo(1); };
@@ -187,7 +196,7 @@ const text = u => fetch(u).then(r => { if (!r.ok) throw new Error(u + ' ' + r.st
 const paintAreas = j => { for (const f of j.features) { const o = O[f.id]; f.properties.cl = HL[o.hue][o.tint]; f.properties.cd = HD[o.hue][o.tint]; } areas = j; };
 sheetTo(1);
 try {
-  const [a, b, c] = await Promise.all(['offices.json', 'areas-lite.json', 'towns.csv'].map(text));
+  const [a, b, c] = await Promise.all(['offices.json?v=3', 'areas-lite.json?v=3', 'towns.csv?v=3'].map(text));
   O = JSON.parse(a); for (const o of O) { by[o.name] = o; (P[o.parent] ||= []).push(o); o.t = []; }
   for (const p in P) P[p].sort((x, y) => (y.name == p) - (x.name == p));
   paintAreas(JSON.parse(b));
