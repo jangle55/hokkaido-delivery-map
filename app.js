@@ -209,7 +209,7 @@ const text = u => fetch(u).then(r => { if (!r.ok) throw new Error(u + ' ' + r.st
 const paintAreas = j => { for (const f of j.features) { const o = O[f.id]; if (!o) { f.properties.cl = '#b3b8b5'; f.properties.cd = '#4a5053'; continue; } f.properties.cl = HL[o.hue][o.tint]; f.properties.cd = HD[o.hue][o.tint]; } areas = j; };
 sheetTo(1);
 try {
-  const [a, b, c] = await Promise.all(['offices.json?v=10', 'areas-lite.json?v=10', 'towns.csv?v=10'].map(text));
+  const [a, b, c] = await Promise.all(['offices.json?v=11', 'areas-lite.json?v=11', 'towns.csv?v=11'].map(text));
   O = JSON.parse(a); for (const o of O) { by[o.name] = o; (P[o.parent] ||= []).push(o); o.t = []; }
   for (const p in P) P[p].sort((x, y) => (y.name == p) - (x.name == p));
   paintAreas(JSON.parse(b));
@@ -234,7 +234,7 @@ try {
     const n = (!deep && at('s-ext')?.o) || at('a-fill')?.o, v = !n && at('v-fill')?.v; if (v) return say(voidMsg(v)); if (n) { if (deep && sel.includes(n)) return; toggle(n); }
   });
   } else {
-    const { flat } = await import('./flat.js?v=10');
+    const { flat } = await import('./flat.js?v=11');
     map = flat('map', { state: () => ({ base, sel, areas, dark: dark(), selected: selData(), zips: zipData(), pins: pinData(), voids: voids(), pin: pin?.code }) });
     $('tilt').hidden = true;
     map.on('office', toggle); map.on('void', v => say(voidMsg(v))); map.on('pin', tapPin); map.on('town', c => { const r = T.find(x => x.code == c); if (r) pick(r, 0); });

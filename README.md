@@ -13,7 +13,7 @@
 - エリアの形と世帯数：[jp-postal-polygons](https://github.com/Krekun/jp-postal-polygons) v2026.12.3（Kuretan、CC BY 4.0）を加工。原典は総務省統計局「令和2年国勢調査 小地域（町丁・字等別）境界データ」、国土交通省「位置参照情報」、日本郵便「郵便番号データ」、デジタル庁「アドレス・ベース・レジストリ」。測量には使えません。
 - 形が分からない区域の補完：[e-stat-boundary-2020](https://github.com/geolonia/e-stat-boundary-2020)（原典は総務省統計局）を加工。
 - 町名の位置の一部：Geolonia 住所データ（CC BY 4.0）。
-- 局のピンの位置（`offices.json` の `at`）：日本郵便「郵便局をさがす」の所在地をもとに、国土地理院の地名・住所検索で取得（出典：国土地理院）。
+- 局のピンの位置（`offices.json` の `at`）：日本郵便「郵便局をさがす」の所在地をもとに、国土地理院の地名検索で取得（出典：国土地理院）。
 - 背景地図：OpenFreeMap、OpenMapTiles、© OpenStreetMap contributors、国土地理院 地理院タイル。
 - 地図の表示：MapLibre GL JS（BSD-3-Clause、`lib/maplibre-LICENSE.txt`）。3D描画が使えない端末では Leaflet（BSD-2-Clause、`lib/leaflet-LICENSE.txt`）。
 
