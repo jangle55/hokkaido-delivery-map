@@ -16,3 +16,5 @@
 - 局のピンの位置（`offices.json` の `at`）：日本郵便「郵便局をさがす」の所在地をもとに、国土地理院の地名・住所検索で取得（出典：国土地理院）。
 - 背景地図：OpenFreeMap、OpenMapTiles、© OpenStreetMap contributors、国土地理院 地理院タイル。
 - 地図の表示：MapLibre GL JS（BSD-3-Clause、`lib/maplibre-LICENSE.txt`）。3D描画が使えない端末では Leaflet（BSD-2-Clause、`lib/leaflet-LICENSE.txt`）。
+
+出典・加工内容・注意書きの全文は `license.html` にあります。担当局の割り当てを含むデータは CC BY-SA 4.0 です。

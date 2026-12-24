@@ -4,8 +4,8 @@ export function flat(id, api) {
   const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'lib/leaflet.css'; document.head.append(css);
   const m = L.map(id, { zoomControl: false, attributionControl: false, preferCanvas: true, minZoom: 5, maxZoom: 18, zoomSnap: .25 });
   L.control.attribution({ prefix: false, position: 'bottomright' }).addTo(m); L.control.scale({ imperial: false, position: 'bottomleft' }).addTo(m);
-  const src = '<a href="https://maps.gsi.go.jp/development/ichiran.html">地理院タイル</a>', G = 'https://cyberjapandata.gsi.go.jp/xyz/';
-  const tiles = { std: L.tileLayer(G + 'pale/{z}/{x}/{y}.png', { maxZoom: 18, attribution: src }), gsi: L.tileLayer(G + 'std/{z}/{x}/{y}.png', { maxZoom: 18, attribution: src }), photo: L.tileLayer(G + 'seamlessphoto/{z}/{x}/{y}.jpg', { maxZoom: 18, attribution: src + '（全国最新写真）' }) };
+  const src = '<a href="https://maps.gsi.go.jp/development/ichiran.html">地理院タイル</a> <a href="license.html#gsi">海岸線・等深線の出典</a>', G = 'https://cyberjapandata.gsi.go.jp/xyz/';
+  const tiles = { std: L.tileLayer(G + 'pale/{z}/{x}/{y}.png', { maxZoom: 18, attribution: src }), gsi: L.tileLayer(G + 'std/{z}/{x}/{y}.png', { maxZoom: 18, attribution: src }), photo: L.tileLayer(G + 'seamlessphoto/{z}/{x}/{y}.jpg', { maxZoom: 18, attribution: '<a href="https://maps.gsi.go.jp/development/ichiran.html">地理院タイル</a>（全国最新写真）' }) };
   const on = {}; const ll = ([x, y]) => [y, x], pins = L.layerGroup().addTo(m), size = () => { const z = m.getZoom(); m.getContainer().style.setProperty('--pin', z < 6.5 ? .3 : z < 8 ? .42 : z < 9.5 ? .55 : z < 12 ? .75 : 1); m.getContainer().classList.toggle('far', z < 9.5); }; let layers = [];
   const pad = p => ({ paddingTopLeft: [p.left, p.top], paddingBottomRight: [p.right, p.bottom] });
   const deep = () => m.getZoom() >= 11.8;

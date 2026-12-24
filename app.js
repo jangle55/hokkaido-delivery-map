@@ -9,7 +9,7 @@ const SEL = ['#f75125','#1d84f5','#f5b005','#00bc7b','#e253ae','#00c2d2','#80b93
 const URLZ = 'https://www.post.japanpost.jp/cgi-shiten_search/shiten.php?zip=';
 const HOKKAIDO = [[139.8, 41.5], [145.75, 45.4]];
 const none = { type: 'FeatureCollection', features: [] };
-let O = [], T = [], by = {}, P = {}, areas = null, sel = [], pin = null, lim = 80, base = 'std', pitch = 45, snap = 1, tags = [], meMark = null, town = new Map(), map;
+let O = [], T = [], by = {}, P = {}, areas = null, sel = [], pin = null, lim = 80, base = 'std', pitch = 0, snap = 1, tags = [], meMark = null, town = new Map(), map;
 
 const fmt = c => c.slice(0, 3) + '-' + c.slice(3), short = c => c.replace(/^.+?郡/, ''), dark = () => dm.matches, n0 = v => Number(v).toLocaleString();
 const tone = o => (dark() ? HD : HL)[o.hue][o.tint];
@@ -87,7 +87,7 @@ function style() {
     version: 8, glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
     sources: {
       osm: { type: 'vector', url: 'https://tiles.openfreemap.org/planet', attribution: '<a href="https://openfreemap.org">OpenFreeMap</a> <a href="https://www.openmaptiles.org/">© OpenMapTiles</a> <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a>' },
-      gsi: { type: 'raster', tiles: ['https://cyberjapandata.gsi.go.jp/xyz/std/{z}/{x}/{y}.png'], tileSize: 256, minzoom: 5, maxzoom: 18, attribution: '<a href="https://maps.gsi.go.jp/development/ichiran.html">地理院タイル</a>' },
+      gsi: { type: 'raster', tiles: ['https://cyberjapandata.gsi.go.jp/xyz/std/{z}/{x}/{y}.png'], tileSize: 256, minzoom: 5, maxzoom: 18, attribution: '<a href="https://maps.gsi.go.jp/development/ichiran.html">地理院タイル</a> <a href="license.html#gsi">海岸線・等深線の出典</a>' },
       photo: { type: 'raster', tiles: ['https://cyberjapandata.gsi.go.jp/xyz/seamlessphoto/{z}/{x}/{y}.jpg'], tileSize: 256, minzoom: 2, maxzoom: 18, attribution: '<a href="https://maps.gsi.go.jp/development/ichiran.html">地理院タイル（全国最新写真）</a>' },
       areas: { type: 'geojson', data: areas || none, tolerance: .3 }, sel: { type: 'geojson', data: selData(), tolerance: .3 }, zips: { type: 'geojson', data: zipData(), tolerance: .3 },
       labels: { type: 'geojson', data: pinData() }
@@ -122,7 +122,7 @@ const jump = (center, zoom) => { const p = pad(), duration = calm.matches ? 0 : 
 const uni = a => a.reduce((b, o) => [Math.min(b[0], o.b[0]), Math.min(b[1], o.b[1]), Math.max(b[2], o.b[2]), Math.max(b[3], o.b[3])], [180, 90, -180, -90]);
 const show = () => { if (!sel.length) return go(HOKKAIDO); const b = uni(sel.map(n => by[n])); go([[b[0], b[1]], [b[2], b[3]]]); };
 $('in').onclick = () => map.zoomIn(); $('out').onclick = () => map.zoomOut(); $('home').onclick = () => go(HOKKAIDO);
-$('tilt').onclick = e => { pitch = pitch ? 0 : 45; e.currentTarget.textContent = pitch ? '3D' : '2D'; e.currentTarget.setAttribute('aria-pressed', !!pitch); sync(); map.easeTo({ pitch, bearing: 0, duration: calm.matches ? 0 : 500 }); };
+$('tilt').onclick = e => { pitch = pitch ? 0 : 45; e.currentTarget.setAttribute('aria-pressed', !!pitch); sync(); map.easeTo({ pitch, bearing: 0, duration: calm.matches ? 0 : 500 }); };
 $('base').onclick = e => { const b = e.target.dataset.b; if (!b) return; base = b; for (const x of $('base').children) x.setAttribute('aria-pressed', x.dataset.b == b); sync(); };
 $('me').onclick = () => {
   if (!navigator.geolocation) return say('この端末では現在地を使えません。');
@@ -203,7 +203,7 @@ const text = u => fetch(u).then(r => { if (!r.ok) throw new Error(u + ' ' + r.st
 const paintAreas = j => { for (const f of j.features) { const o = O[f.id]; f.properties.cl = HL[o.hue][o.tint]; f.properties.cd = HD[o.hue][o.tint]; } areas = j; };
 sheetTo(1);
 try {
-  const [a, b, c] = await Promise.all(['offices.json?v=8', 'areas-lite.json?v=8', 'towns.csv?v=8'].map(text));
+  const [a, b, c] = await Promise.all(['offices.json?v=9', 'areas-lite.json?v=9', 'towns.csv?v=9'].map(text));
   O = JSON.parse(a); for (const o of O) { by[o.name] = o; (P[o.parent] ||= []).push(o); o.t = []; }
   for (const p in P) P[p].sort((x, y) => (y.name == p) - (x.name == p));
   paintAreas(JSON.parse(b));
@@ -228,7 +228,7 @@ try {
     const n = (!deep && at('s-ext')?.o) || at('a-fill')?.o; if (n) { if (deep && sel.includes(n)) return; toggle(n); }
   });
   } else {
-    const { flat } = await import('./flat.js?v=8');
+    const { flat } = await import('./flat.js?v=9');
     map = flat('map', { state: () => ({ base, sel, areas, dark: dark(), selected: selData(), zips: zipData(), pins: pinData(), pin: pin?.code }) });
     $('tilt').hidden = true;
     map.on('office', toggle); map.on('pin', tapPin); map.on('town', c => { const r = T.find(x => x.code == c); if (r) pick(r, 0); });
