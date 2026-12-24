@@ -14,10 +14,11 @@ export function flat(id, api) {
     layers.forEach(l => l.remove()); layers = [];
     const add = (data, style, click) => { if (data?.features.length) layers.push(L.geoJSON(data, { style, onEachFeature: (f, l) => l.on('click', e => { L.DomEvent.stop(e); click(f.properties); }) }).addTo(m)); };
     const many = s.sel.length > 0;
-    add(s.areas, f => ({ color: many ? '#7d8a85' : '#fff', weight: many ? .8 : 1, fillColor: s.dark ? f.properties.cd : f.properties.cl, fillOpacity: many ? 0.02 : deep() ? .35 : .7 }), p => { if (!(deep() && s.sel.includes(p.o))) on.office?.(p.o); });
+    add(s.areas, f => ({ color: many ? '#7d8a85' : '#fff', weight: many ? .8 : 1, fillColor: s.dark ? f.properties.cd : f.properties.cl, fillOpacity: f.properties.v ? .6 : many ? 0.02 : deep() ? .35 : .7 }), p => { if (p.v) return on.void?.(p.v); if (!(deep() && s.sel.includes(p.o))) on.office?.(p.o); });
     add(s.selected, f => ({ color: f.properties.c, weight: 3, fillColor: f.properties.c, fillOpacity: deep() ? .22 : .5 }), p => { if (!deep()) on.office?.(p.o); });
     if (deep()) add(s.zips, f => ({ color: f.properties.p && f.properties.p == s.pin ? '#111716' : f.properties.c, weight: f.properties.p && f.properties.p == s.pin ? 3 : 1, dashArray: f.properties.e ? '4 4' : null, fillOpacity: f.properties.p && f.properties.p == s.pin ? .25 : 0, fillColor: '#111716' }), p => p.p && on.town?.(p.p));
     pins.clearLayers();
+    for (const f of s.voids) L.marker(ll(f.properties.c), { interactive: false, keyboard: false, icon: L.divIcon({ className: 'void', iconSize: [90, 18], html: '居住者なし' }) }).addTo(pins);
     for (const f of s.pins.features) { const p = f.properties, c = p.c || (s.dark ? '#e6ecea' : '#111716'), d = !p.c && s.dark ? '#111716' : '#fff'; L.marker(ll(f.geometry.coordinates), { zIndexOffset: p.k ? 1000 : 0, title: p.name + '郵便局', alt: p.name + '郵便局', icon: L.divIcon({ className: 'pin', iconSize: [28, 36], iconAnchor: [14, 34], html: `<svg viewBox="0 0 28 36" aria-hidden="true"><path d="M14 34Q5.5 24.5 3.6 18.9A11.5 11.5 0 1 1 24.4 18.9Q22.5 24.5 14 34Z" fill="${c}" stroke="${d}" stroke-width="2" stroke-linejoin="round"/><circle cx="14" cy="14" r="4.2" fill="${d}"/></svg>` }) }).on('click', e => { L.DomEvent.stop(e); on.pin?.(p.name); }).addTo(pins); }
   }
   let was = false; m.on('zoomend', () => { size(); if (deep() != was) { was = deep(); draw(); } });

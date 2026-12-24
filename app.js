@@ -50,7 +50,8 @@ function style() {
   L.push({ id: 'r-gsi', type: 'raster', source: 'gsi', layout: { visibility: base == 'gsi' ? 'visible' : 'none' }, paint: D ? { 'raster-brightness-max': .8 } : {} });
   L.push({ id: 'r-photo', type: 'raster', source: 'photo', layout: { visibility: photo ? 'visible' : 'none' }, paint: {} });
   /* 配達エリアの面 */
-  L.push({ id: 'a-fill', type: 'fill', source: 'areas', paint: { 'fill-color': ['get', D ? 'cd' : 'cl'], 'fill-opacity': on ? 0 : lin(7, std ? .92 : .6, 11, std ? .5 : .32, 14, .22) } });
+  L.push({ id: 'a-fill', type: 'fill', source: 'areas', filter: ['!', ['has', 'v']], paint: { 'fill-color': ['get', D ? 'cd' : 'cl'], 'fill-opacity': on ? 0 : lin(7, std ? .92 : .6, 11, std ? .5 : .32, 14, .22) } });
+  L.push({ id: 'v-fill', type: 'fill', source: 'areas', filter: ['has', 'v'], paint: { 'fill-color': ['get', D ? 'cd' : 'cl'], 'fill-opacity': lin(7, .8, 12, .55) } });
   L.push({ id: 's-fill', type: 'fill', source: 'sel', paint: { 'fill-color': ['get', 'c'], 'fill-opacity': lin(9, .62, 11, photo ? .34 : .42, 14, photo ? .24 : .26, 17, .16) } });
   add('bld', 'fill', 'building', null, { 'fill-color': c.bld, 'fill-opacity': lin(13, 0, 14, .75), 'fill-outline-color': D ? '#3a4547' : '#cdd4d0' }, {}, { minzoom: 13 });
   const road = (id, k, col, w, min, cas) => { if (cas) add(id + '-c', 'line', 'transportation', cls(...k), { 'line-color': D ? '#12181a' : '#c3ccc8', 'line-width': cas }, round, { minzoom: min }); add(id, 'line', 'transportation', cls(...k), { 'line-color': col, 'line-width': w }, round, { minzoom: min }); };
@@ -80,6 +81,7 @@ function style() {
   L.push({ id: 'z-text', type: 'symbol', source: 'zips', minzoom: 13, layout: { 'text-field': ['get', 't'], 'text-font': ['Noto Sans Bold'], 'text-size': lin(13, 12, 16, 16), 'text-max-width': 7 }, paint: { 'text-color': D ? '#fff' : '#111716', 'text-halo-color': c.halo, 'text-halo-width': 2 } });
   txt('t-near', 'place', cls('suburb', 'quarter', 'neighbourhood', 'village', 'hamlet'), 12, 11, {}, { 'text-color': c.sub });
   txt('t-city', 'place', cls('city', 'town'), lin(8, 12, 13, 17), 9.5, {}, {});
+  L.push({ id: 'v-text', type: 'symbol', source: 'voids', minzoom: 9, layout: { 'text-field': '居住者なし', 'text-font': ['Noto Sans Bold'], 'text-size': 12 }, paint: { 'text-color': photo ? '#fff' : c.text, 'text-halo-color': photo ? '#111716' : c.halo, 'text-halo-width': 1.8 } });
 /* 集配局のピン。選んだ局は選択色、ほかの局を選んでいる間は小さくする */
   L.push({ id: 'o-pin', type: 'symbol', source: 'labels', layout: { 'icon-image': ['concat', 'pin', ['coalesce', ['get', 'c'], D ? '#e6ecea' : '#111716']], 'icon-anchor': 'bottom', 'icon-allow-overlap': true, 'icon-ignore-placement': true, 'icon-size': lin(5, .3, 7, .42, 9, .66, 12, 1), 'symbol-sort-key': ['get', 'k'] } });
   L.push({ id: 'o-text', type: 'symbol', source: 'labels', layout: { 'text-field': ['get', 'name'], 'text-font': ['Noto Sans Bold'], 'text-size': lin(6, 12, 10, 14), 'text-anchor': 'top', 'text-offset': [0, .25], 'symbol-sort-key': ['get', 's'], 'text-padding': 4 }, paint: { 'text-color': photo ? '#fff' : c.text, 'text-halo-color': photo ? '#111716' : c.halo, 'text-halo-width': 1.8 }, filter: ['!', ['in', ['get', 'name'], ['literal', sel.length < 7 ? sel : []]]] });
@@ -91,10 +93,14 @@ function style() {
       photo: { type: 'raster', tiles: ['https://cyberjapandata.gsi.go.jp/xyz/seamlessphoto/{z}/{x}/{y}.jpg'], tileSize: 256, minzoom: 2, maxzoom: 18, attribution: '<a href="https://maps.gsi.go.jp/development/ichiran.html">地理院タイル（全国最新写真）</a>' },
       areas: { type: 'geojson', data: areas || none, tolerance: .3 }, sel: { type: 'geojson', data: selData(), tolerance: .3 }, zips: { type: 'geojson', data: zipData(), tolerance: .3 },
       labels: { type: 'geojson', data: pinData() }
+      , voids: { type: 'geojson', data: voidData() }
     }, layers: L
   };
 }
 const pinData = () => ({ type: 'FeatureCollection', features: O.map(o => ({ type: 'Feature', properties: { name: o.name, k: sel.includes(o.name) ? 1 : 0, ...(sel.includes(o.name) ? { c: colr(o) } : {}), s: -(o.b[2] - o.b[0]) * (o.b[3] - o.b[1]) - (o.parent == o.name ? 5 + P[o.name].length : 0) }, geometry: { type: 'Point', coordinates: o.at } })) });
+/* 灰色の区域（居住者なし） */
+const voids = () => (areas?.features || []).filter(f => f.properties.v), voidMsg = v => `${v}：居住者なし`;
+const voidData = () => ({ type: 'FeatureCollection', features: voids().map(f => ({ type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: f.properties.c } })) });
 /* ピンの絵。色ごとに1度だけ作る */
 function pinImage(c) { const e = document.createElement('canvas'); e.width = 84; e.height = 108; const x = e.getContext('2d'); x.scale(3, 3); x.beginPath(); x.arc(14, 14, 11.5, Math.PI * .86, Math.PI * .14); x.quadraticCurveTo(22.5, 24.5, 14, 34); x.quadraticCurveTo(5.5, 24.5, 3.6, 18.9); x.closePath(); x.fillStyle = c; x.fill(); x.lineWidth = 2; x.lineJoin = 'round'; x.strokeStyle = c == '#e6ecea' ? '#111716' : '#fff'; x.stroke(); x.beginPath(); x.arc(14, 14, 4.2, 0, 7); x.fillStyle = x.strokeStyle; x.fill(); return x.getImageData(0, 0, 84, 108); }
 const selData = () => ({ type: 'FeatureCollection', features: areas ? sel.map(n => ({ type: 'Feature', properties: { o: n, c: colr(by[n]) }, geometry: areas.features[by[n].id].geometry })) : [] });
@@ -131,7 +137,7 @@ $('me').onclick = () => {
     const at = [p.coords.longitude, p.coords.latitude]; meMark?.remove();
     const e = document.createElement('div'); e.className = 'me'; meMark = map.flat ? map.marker(e, at) : new ml.Marker({ element: e }).setLngLat(at).addTo(map);
     const o = O.find(o => inside(at, areas.features[o.id].geometry));
-    if (!o) { list(); say('現在地は、このマップの範囲の外です。'); return; }
+    if (!o) { const v = voids().find(f => inside(at, f.geometry)); list(); say(v ? voidMsg(v.properties.v) : '現在地は、このマップの範囲の外です。'); return; }
     if (!sel.includes(o.name)) sel.push(o.name); pin = null; $('q').value = ''; sheetTo(1); upd(); say(`現在地は${o.name}郵便局のエリアです`);
     jump(at, 14);
   }, () => { list(); say('現在地を取得できませんでした。ブラウザの位置情報の許可を確認してください。'); }, { enableHighAccuracy: true, timeout: 12000 });
@@ -200,10 +206,10 @@ $('clr').onclick = () => { $('q').value = ''; list(); sheetTo(1); };
 
 /* ---------- 起動 ---------- */
 const text = u => fetch(u).then(r => { if (!r.ok) throw new Error(u + ' ' + r.status); return r.text(); });
-const paintAreas = j => { for (const f of j.features) { const o = O[f.id]; f.properties.cl = HL[o.hue][o.tint]; f.properties.cd = HD[o.hue][o.tint]; } areas = j; };
+const paintAreas = j => { for (const f of j.features) { const o = O[f.id]; if (!o) { f.properties.cl = '#b3b8b5'; f.properties.cd = '#4a5053'; continue; } f.properties.cl = HL[o.hue][o.tint]; f.properties.cd = HD[o.hue][o.tint]; } areas = j; };
 sheetTo(1);
 try {
-  const [a, b, c] = await Promise.all(['offices.json?v=9', 'areas-lite.json?v=9', 'towns.csv?v=9'].map(text));
+  const [a, b, c] = await Promise.all(['offices.json?v=10', 'areas-lite.json?v=10', 'towns.csv?v=10'].map(text));
   O = JSON.parse(a); for (const o of O) { by[o.name] = o; (P[o.parent] ||= []).push(o); o.t = []; }
   for (const p in P) P[p].sort((x, y) => (y.name == p) - (x.name == p));
   paintAreas(JSON.parse(b));
@@ -225,13 +231,13 @@ try {
     const at = l => map.getLayer(l) ? map.queryRenderedFeatures(e.point, { layers: [l] })[0]?.properties : null, deep = map.getZoom() >= 10.8;
     if (map.getZoom() >= 8.5) { const { x, y } = e.point, f = map.queryRenderedFeatures([[x - 6, y - 4], [x + 6, y + 4]], { layers: ['o-pin'] })[0]; if (f) return tapPin(f.properties.name); }
     if (deep) { const t = at('z-fill'); if (t?.p) { const r = T.find(x => x.code == t.p); if (r) return pick(r, 0); } }
-    const n = (!deep && at('s-ext')?.o) || at('a-fill')?.o; if (n) { if (deep && sel.includes(n)) return; toggle(n); }
+    const n = (!deep && at('s-ext')?.o) || at('a-fill')?.o, v = !n && at('v-fill')?.v; if (v) return say(voidMsg(v)); if (n) { if (deep && sel.includes(n)) return; toggle(n); }
   });
   } else {
-    const { flat } = await import('./flat.js?v=9');
-    map = flat('map', { state: () => ({ base, sel, areas, dark: dark(), selected: selData(), zips: zipData(), pins: pinData(), pin: pin?.code }) });
+    const { flat } = await import('./flat.js?v=10');
+    map = flat('map', { state: () => ({ base, sel, areas, dark: dark(), selected: selData(), zips: zipData(), pins: pinData(), voids: voids(), pin: pin?.code }) });
     $('tilt').hidden = true;
-    map.on('office', toggle); map.on('pin', tapPin); map.on('town', c => { const r = T.find(x => x.code == c); if (r) pick(r, 0); });
+    map.on('office', toggle); map.on('void', v => say(voidMsg(v))); map.on('pin', tapPin); map.on('town', c => { const r = T.find(x => x.code == c); if (r) pick(r, 0); });
     show(); sync();
   }
   text('areas.json').then(j => { paintAreas(JSON.parse(j)); map.getSource('areas')?.setData(areas); map.getSource('sel')?.setData(selData()); }).catch(() => {});

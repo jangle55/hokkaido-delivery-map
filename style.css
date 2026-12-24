@@ -41,3 +41,4 @@ h1,h2,p,ul{margin:0;padding:0}ul{list-style:none}button,input{font:inherit;color
 #mini{display:none}
 @media(min-width:900px){#mini{display:flex;align-items:center;gap:4px;float:right;min-height:44px;padding:0 12px;margin:-4px -8px 0 8px;border-radius:14px;background:var(--soft);font-size:13px;font-weight:700}#mini svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}.min #mini svg{transform:rotate(180deg)}.min #sheet{bottom:auto}.min #body{display:none}.min .maplibregl-ctrl-bottom-left,.min .leaflet-bottom.leaflet-left{left:8px}}
 #tilt[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.void{font-size:12px;font-weight:700;text-align:center;color:#111716;text-shadow:0 0 3px #fff,0 0 3px #fff}.far .void{display:none}
