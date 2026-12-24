@@ -173,7 +173,7 @@ function list() {
     h = (pin ? `<ul>${townRow(pin)}</ul>` : '') + (sel.length == 1 ? `<div class="hero">${shape(o)}<div><p>受持郵便番号</p><ul class="codes">${o.codes.map(k => `<li>${mask(k)}</li>`).join('')}</ul>${o.ex ? `<p class="ex">他局が受け持つ番号を除く：${E(o.ex)}</p>` : ''}<p class="hh"><b>${n0(o.hh)}</b> 世帯</p><p>${o.parent != o.name ? `管轄 ${E(o.parent)}郵便局・` : ''}${E(o.cities.slice(0, 3).map(short).join('、'))}${o.cities.length > 3 ? 'ほか' : ''}・町域${n0(r.length)}件</p></div></div>` : `<ul>${sel.map(n => offRow(by[n], 1)).join('')}</ul>`)
       + `<div class="tools"><button class="pill" data-a="clear">選択をすべて外す</button><button class="pill" data-a="csv">一覧をコピー（CSV）</button></div><div class="g"><h2>町域</h2></div>${many(r.filter(t => t != pin))}`;
   } else {
-    $('ttl').textContent = '北海道 配布エリアマップ'; say(`集配局${O.length}局、郵便番号${n0(new Set(T.map(t => t.code)).size)}件`);
+    $('ttl').textContent = '北海道 集配エリアマップ'; say(`集配局${O.length}局、郵便番号${n0(new Set(T.map(t => t.code)).size)}件`);
     const ps = Object.keys(P); h = `<div class="g"><h2>単独で受け持つ郵便局</h2></div><ul>${ps.filter(p => P[p].length == 1).map(p => offRow(P[p][0])).join('')}</ul>` + ps.filter(p => P[p].length > 1).map(p => `<div class="g"><h2>${E(p)}郵便局の管轄</h2><button class="link" data-p="${E(p)}">${P[p].length}局をまとめて選ぶ</button></div><ul>${P[p].map(o => offRow(o)).join('')}</ul>`).join('');
   }
   $('list').innerHTML = h;
@@ -196,7 +196,7 @@ const text = u => fetch(u).then(r => { if (!r.ok) throw new Error(u + ' ' + r.st
 const paintAreas = j => { for (const f of j.features) { const o = O[f.id]; f.properties.cl = HL[o.hue][o.tint]; f.properties.cd = HD[o.hue][o.tint]; } areas = j; };
 sheetTo(1);
 try {
-  const [a, b, c] = await Promise.all(['offices.json?v=6', 'areas-lite.json?v=6', 'towns.csv?v=6'].map(text));
+  const [a, b, c] = await Promise.all(['offices.json?v=7', 'areas-lite.json?v=7', 'towns.csv?v=7'].map(text));
   O = JSON.parse(a); for (const o of O) { by[o.name] = o; (P[o.parent] ||= []).push(o); o.t = []; }
   for (const p in P) P[p].sort((x, y) => (y.name == p) - (x.name == p));
   paintAreas(JSON.parse(b));
