@@ -123,7 +123,7 @@ const go = (b, max = 13) => map?.fitBounds(b, { padding: pad(), maxZoom: max, pi
 /* 余白は offset で渡す。padding で渡すと地図に残り、次の移動ができなくなる */
 const jump = (center, zoom) => { const p = pad(), duration = calm.matches ? 0 : 1200; map.flyTo({ center, zoom, pitch, duration, ...(map.flat ? { padding: p } : { offset: [(p.left - p.right) / 2, (p.top - p.bottom) / 2] }) }); };
 const uni = a => a.reduce((b, o) => [Math.min(b[0], o.b[0]), Math.min(b[1], o.b[1]), Math.max(b[2], o.b[2]), Math.max(b[3], o.b[3])], [180, 90, -180, -90]);
-const show = () => { if (!sel.length) return go(HOKKAIDO); const b = uni(sel.map(n => by[n])); go([[b[0], b[1]], [b[2], b[3]]]); };
+const show = () => { if (!sel.length) return; const b = uni(sel.map(n => by[n])); go([[b[0], b[1]], [b[2], b[3]]]); };
 $('in').onclick = () => map.zoomIn(); $('out').onclick = () => map.zoomOut(); $('home').onclick = () => go(HOKKAIDO);
 $('tilt').onclick = e => { pitch = pitch ? 0 : 45; e.currentTarget.setAttribute('aria-pressed', !!pitch); sync(); map.easeTo({ pitch, bearing: 0, duration: calm.matches ? 0 : 500 }); };
 $('base').onclick = e => { const b = e.target.dataset.b; if (!b) return; base = b; for (const x of $('base').children) x.setAttribute('aria-pressed', x.dataset.b == b); sync(); };
@@ -187,7 +187,8 @@ function list() {
   $('list').innerHTML = h;
 }
 function upd() { lim = 80; list(); $('body').scrollTop = 0; sync(); }
-function toggle(n) { pin = null; $('q').value = ''; sel = sel.includes(n) ? sel.filter(x => x != n) : [...sel, n]; if (snap != 1) sheetTo(1); upd(); show(); }
+/* 選択を外したときは、地図の位置を動かさない */
+function toggle(n) { const off = sel.includes(n); pin = null; $('q').value = ''; sel = off ? sel.filter(x => x != n) : [...sel, n]; if (snap != 1) sheetTo(1); upd(); if (!off) show(); }
 /* ピンを押すと、その局を選ぶ。選択済みなら局の場所へ寄る */
 function tapPin(n) { if (sel.includes(n)) jump(by[n].at, 15); else toggle(n); }
 function pick(t, fly = 1) { pin = t; $('q').value = ''; if (!sel.includes(t.o.name)) sel.push(t.o.name); sheetTo(1); upd(); if (!fly) return; if (t.lat) jump([t.lng, t.lat], 14.2); else show(); }
@@ -195,7 +196,7 @@ $('list').onclick = e => {
   const b = e.target.closest('button'); if (!b) return; const s = b.dataset;
   if (s.o) { if (sel.includes(s.o) && !$('q').value) { const v = by[s.o].b; go([[v[0], v[1]], [v[2], v[3]]]); } else { $('q').value = ''; if (!sel.includes(s.o)) sel.push(s.o); pin = null; sheetTo(1); upd(); show(); } }
   else if (s.x) toggle(s.x); else if (s.p) { sel = P[s.p].map(o => o.name); pin = null; sheetTo(1); upd(); show(); } else if (s.t) pick(T[s.t]);
-  else if (s.a == 'pin') { pin = null; upd(); jump(by[sel[0]].at, 15); } else if (s.a == 'more') { lim += 200; list(); } else if (s.a == 'clear') { sel = []; pin = null; upd(); show(); }
+  else if (s.a == 'pin') { pin = null; upd(); jump(by[sel[0]].at, 15); } else if (s.a == 'more') { lim += 200; list(); } else if (s.a == 'clear') { sel = []; pin = null; upd(); }
   else if (s.a == 'csv') { const q = v => '"' + String(v).replace(/"/g, '""') + '"'; navigator.clipboard.writeText('集配局,管轄局,受持番号,郵便番号,市区町村,町域,範囲,世帯数2020年国勢調査\n' + now().map(t => [t.o.name, t.o.parent, t.o.codes.map(mask).join(' '), fmt(t.code), t.city, t.town, t.note, t.hh].map(q).join(',')).join('\n')).then(() => b.textContent = 'コピーしました', () => b.textContent = 'コピーできませんでした'); }
 };
 $('q').oninput = () => { lim = 80; list(); $('body').scrollTop = 0; }; $('q').onfocus = () => { if (!wide.matches) sheetTo(2); }; $('q').onkeydown = e => { if (e.key == 'Enter') e.target.blur(); };
@@ -206,7 +207,7 @@ const text = u => fetch(u).then(r => { if (!r.ok) throw new Error(u + ' ' + r.st
 const paintAreas = j => { for (const f of j.features) { const o = O[f.id]; if (!o) { f.properties.cl = '#b3b8b5'; f.properties.cd = '#4a5053'; continue; } f.properties.cl = HL[o.hue][o.tint]; f.properties.cd = HD[o.hue][o.tint]; } areas = j; };
 sheetTo(1);
 try {
-  const [a, b, c] = await Promise.all(['offices.json?v=12', 'areas-lite.json?v=12', 'towns.csv?v=12'].map(text));
+  const [a, b, c] = await Promise.all(['offices.json?v=13', 'areas-lite.json?v=13', 'towns.csv?v=13'].map(text));
   O = JSON.parse(a); for (const o of O) { by[o.name] = o; (P[o.parent] ||= []).push(o); o.t = []; }
   for (const p in P) P[p].sort((x, y) => (y.name == p) - (x.name == p));
   paintAreas(JSON.parse(b));
@@ -231,11 +232,11 @@ try {
     const n = (!deep && at('s-ext')?.o) || at('a-fill')?.o; if (n) { if (deep && sel.includes(n)) return; toggle(n); }
   });
   } else {
-    const { flat } = await import('./flat.js?v=12');
+    const { flat } = await import('./flat.js?v=13');
     map = flat('map', { state: () => ({ base, sel, areas, dark: dark(), selected: selData(), zips: zipData(), pins: pinData(), pin: pin?.code }) });
     $('tilt').hidden = true;
     map.on('office', toggle); map.on('pin', tapPin); map.on('town', c => { const r = T.find(x => x.code == c); if (r) pick(r, 0); });
-    show(); sync();
+    if (sel.length) show(); else go(HOKKAIDO); sync();
   }
   text('areas.json').then(j => { paintAreas(JSON.parse(j)); map.getSource('areas')?.setData(areas); map.getSource('sel')?.setData(selData()); }).catch(() => {});
   dm.addEventListener('change', () => { list(); sync(); }); addEventListener('resize', () => sheetTo(snap));
