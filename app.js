@@ -80,7 +80,9 @@ function style() {
   L.push({ id: 'z-text', type: 'symbol', source: 'zips', minzoom: 13, layout: { 'text-field': ['get', 't'], 'text-font': ['Noto Sans Bold'], 'text-size': lin(13, 12, 16, 16), 'text-max-width': 7 }, paint: { 'text-color': D ? '#fff' : '#111716', 'text-halo-color': c.halo, 'text-halo-width': 2 } });
   txt('t-near', 'place', cls('suburb', 'quarter', 'neighbourhood', 'village', 'hamlet'), 12, 11, {}, { 'text-color': c.sub });
   txt('t-city', 'place', cls('city', 'town'), lin(8, 12, 13, 17), 9.5, {}, {});
-  L.push({ id: 'o-text', type: 'symbol', source: 'labels', maxzoom: 13, layout: { 'text-field': ['get', 'name'], 'text-font': ['Noto Sans Bold'], 'text-size': lin(6, 12, 10, 14), 'symbol-sort-key': ['get', 's'], 'text-padding': 4 }, paint: { 'text-color': photo ? '#fff' : c.text, 'text-halo-color': photo ? '#111716' : c.halo, 'text-halo-width': 1.8 }, filter: ['!', ['in', ['get', 'name'], ['literal', sel.length < 7 ? sel : []]]] });
+/* 集配局のピン。選んだ局は選択色、ほかの局を選んでいる間は小さくする */
+  L.push({ id: 'o-pin', type: 'symbol', source: 'labels', layout: { 'icon-image': ['concat', 'pin', ['coalesce', ['get', 'c'], D ? '#e6ecea' : '#111716']], 'icon-anchor': 'bottom', 'icon-allow-overlap': true, 'icon-ignore-placement': true, 'icon-size': lin(5, .3, 7, .42, 9, .66, 12, 1), 'symbol-sort-key': ['get', 'k'] } });
+  L.push({ id: 'o-text', type: 'symbol', source: 'labels', layout: { 'text-field': ['get', 'name'], 'text-font': ['Noto Sans Bold'], 'text-size': lin(6, 12, 10, 14), 'text-anchor': 'top', 'text-offset': [0, .25], 'symbol-sort-key': ['get', 's'], 'text-padding': 4 }, paint: { 'text-color': photo ? '#fff' : c.text, 'text-halo-color': photo ? '#111716' : c.halo, 'text-halo-width': 1.8 }, filter: ['!', ['in', ['get', 'name'], ['literal', sel.length < 7 ? sel : []]]] });
   return {
     version: 8, glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
     sources: {
@@ -88,10 +90,13 @@ function style() {
       gsi: { type: 'raster', tiles: ['https://cyberjapandata.gsi.go.jp/xyz/std/{z}/{x}/{y}.png'], tileSize: 256, minzoom: 5, maxzoom: 18, attribution: '<a href="https://maps.gsi.go.jp/development/ichiran.html">地理院タイル</a>' },
       photo: { type: 'raster', tiles: ['https://cyberjapandata.gsi.go.jp/xyz/seamlessphoto/{z}/{x}/{y}.jpg'], tileSize: 256, minzoom: 2, maxzoom: 18, attribution: '<a href="https://maps.gsi.go.jp/development/ichiran.html">地理院タイル（全国最新写真）</a>' },
       areas: { type: 'geojson', data: areas || none, tolerance: .3 }, sel: { type: 'geojson', data: selData(), tolerance: .3 }, zips: { type: 'geojson', data: zipData(), tolerance: .3 },
-      labels: { type: 'geojson', data: { type: 'FeatureCollection', features: O.map(o => ({ type: 'Feature', properties: { name: o.name, s: -(o.b[2] - o.b[0]) * (o.b[3] - o.b[1]) - (o.parent == o.name ? 5 + P[o.name].length : 0) }, geometry: { type: 'Point', coordinates: o.c } })) } }
+      labels: { type: 'geojson', data: pinData() }
     }, layers: L
   };
 }
+const pinData = () => ({ type: 'FeatureCollection', features: O.map(o => ({ type: 'Feature', properties: { name: o.name, k: sel.includes(o.name) ? 1 : 0, ...(sel.includes(o.name) ? { c: colr(o) } : {}), s: -(o.b[2] - o.b[0]) * (o.b[3] - o.b[1]) - (o.parent == o.name ? 5 + P[o.name].length : 0) }, geometry: { type: 'Point', coordinates: o.at } })) });
+/* ピンの絵。色ごとに1度だけ作る */
+function pinImage(c) { const e = document.createElement('canvas'); e.width = 84; e.height = 108; const x = e.getContext('2d'); x.scale(3, 3); x.beginPath(); x.arc(14, 14, 11.5, Math.PI * .86, Math.PI * .14); x.quadraticCurveTo(22.5, 24.5, 14, 34); x.quadraticCurveTo(5.5, 24.5, 3.6, 18.9); x.closePath(); x.fillStyle = c; x.fill(); x.lineWidth = 2; x.lineJoin = 'round'; x.strokeStyle = c == '#e6ecea' ? '#111716' : '#fff'; x.stroke(); x.beginPath(); x.arc(14, 14, 4.2, 0, 7); x.fillStyle = x.strokeStyle; x.fill(); return x.getImageData(0, 0, 84, 108); }
 const selData = () => ({ type: 'FeatureCollection', features: areas ? sel.map(n => ({ type: 'Feature', properties: { o: n, c: colr(by[n]) }, geometry: areas.features[by[n].id].geometry })) : [] });
 const zipData = () => ({ type: 'FeatureCollection', features: sel.flatMap(n => (town.get(n)?.features || []).map(f => ({ ...f, properties: { ...f.properties, c: SEL[tint()[n]] } }))) });
 
@@ -102,7 +107,7 @@ function sync() {
   tags.forEach(t => t.remove()); tags = [];
   const tag = (s, at, off = [0, 0]) => { const e = document.createElement('div'); e.className = 'tag'; e.textContent = s; tags.push(map.flat ? map.marker(e, at, off, true) : new ml.Marker({ element: e, anchor: 'bottom', offset: off }).setLngLat(at).addTo(map)); };
   if (pin?.lat) tag((pin.town || short(pin.city)), [pin.lng, pin.lat], [0, -6]);
-  else if (sel.length < 7) for (const n of sel) tag(n, by[n].c, [0, -4]);
+  else if (sel.length < 7) for (const n of sel) tag(n, by[n].at, [0, -40]);
   try { history.replaceState(null, '', sel.length ? '#' + sel.map(encodeURIComponent).join(',') : location.pathname + location.search); } catch {}
   for (const n of sel) if (!town.has(n)) { town.set(n, null); fetch(`z/${by[n].id}.json`).then(r => { if (!r.ok) throw r.status; return r.json(); }).then(j => { town.set(n, j); if (sel.includes(n)) map.getSource('zips')?.setData(zipData()); }).catch(() => town.delete(n)); }
 }
@@ -171,7 +176,7 @@ function list() {
     const r = now(), zc = new Set(r.map(t => t.code)).size, hh = sel.reduce((s, n) => s + by[n].hh, 0), o = by[sel[0]];
     $('ttl').textContent = sel.length < 3 ? sel.map(n => n + '郵便局').join('、') : `${sel[0]}ほか${sel.length - 1}局`; say(sel.length == 1 ? '配達エリア（世帯数は2020年国勢調査をもとに計算）' : `郵便番号${n0(zc)}件・約${n0(hh)}世帯（2020年国勢調査）`);
     h = (pin ? `<ul>${townRow(pin)}</ul>` : '') + (sel.length == 1 ? `<div class="hero">${shape(o)}<div><p>受持郵便番号</p><ul class="codes">${o.codes.map(k => `<li>${mask(k)}</li>`).join('')}</ul>${o.ex ? `<p class="ex">他局が受け持つ番号を除く：${E(o.ex)}</p>` : ''}<p class="hh"><b>${n0(o.hh)}</b> 世帯</p><p>${o.parent != o.name ? `管轄 ${E(o.parent)}郵便局・` : ''}${E(o.cities.slice(0, 3).map(short).join('、'))}${o.cities.length > 3 ? 'ほか' : ''}・町域${n0(r.length)}件</p></div></div>` : `<ul>${sel.map(n => offRow(by[n], 1)).join('')}</ul>`)
-      + `<div class="tools"><button class="pill" data-a="clear">選択をすべて外す</button><button class="pill" data-a="csv">一覧をコピー（CSV）</button></div><div class="g"><h2>町域</h2></div>${many(r.filter(t => t != pin))}`;
+      + `<div class="tools">${sel.length == 1 ? '<button class="pill" data-a="pin">局の場所を見る</button>' : ''}<button class="pill" data-a="clear">選択をすべて外す</button><button class="pill" data-a="csv">一覧をコピー（CSV）</button></div><div class="g"><h2>町域</h2></div>${many(r.filter(t => t != pin))}`;
   } else {
     $('ttl').textContent = '北海道 集配エリアマップ'; say(`集配局${O.length}局、郵便番号${n0(new Set(T.map(t => t.code)).size)}件`);
     const ps = Object.keys(P); h = `<div class="g"><h2>単独で受け持つ郵便局</h2></div><ul>${ps.filter(p => P[p].length == 1).map(p => offRow(P[p][0])).join('')}</ul>` + ps.filter(p => P[p].length > 1).map(p => `<div class="g"><h2>${E(p)}郵便局の管轄</h2><button class="link" data-p="${E(p)}">${P[p].length}局をまとめて選ぶ</button></div><ul>${P[p].map(o => offRow(o)).join('')}</ul>`).join('');
@@ -180,12 +185,14 @@ function list() {
 }
 function upd() { lim = 80; list(); $('body').scrollTop = 0; sync(); }
 function toggle(n) { pin = null; $('q').value = ''; sel = sel.includes(n) ? sel.filter(x => x != n) : [...sel, n]; if (snap != 1) sheetTo(1); upd(); show(); }
+/* ピンを押すと、その局を選ぶ。選択済みなら局の場所へ寄る */
+function tapPin(n) { if (sel.includes(n)) jump(by[n].at, 15); else toggle(n); }
 function pick(t, fly = 1) { pin = t; $('q').value = ''; if (!sel.includes(t.o.name)) sel.push(t.o.name); sheetTo(1); upd(); if (!fly) return; if (t.lat) jump([t.lng, t.lat], 14.2); else show(); }
 $('list').onclick = e => {
   const b = e.target.closest('button'); if (!b) return; const s = b.dataset;
   if (s.o) { if (sel.includes(s.o) && !$('q').value) { const v = by[s.o].b; go([[v[0], v[1]], [v[2], v[3]]]); } else { $('q').value = ''; if (!sel.includes(s.o)) sel.push(s.o); pin = null; sheetTo(1); upd(); show(); } }
   else if (s.x) toggle(s.x); else if (s.p) { sel = P[s.p].map(o => o.name); pin = null; sheetTo(1); upd(); show(); } else if (s.t) pick(T[s.t]);
-  else if (s.a == 'more') { lim += 200; list(); } else if (s.a == 'clear') { sel = []; pin = null; upd(); show(); }
+  else if (s.a == 'pin') { pin = null; upd(); jump(by[sel[0]].at, 15); } else if (s.a == 'more') { lim += 200; list(); } else if (s.a == 'clear') { sel = []; pin = null; upd(); show(); }
   else if (s.a == 'csv') { const q = v => '"' + String(v).replace(/"/g, '""') + '"'; navigator.clipboard.writeText('集配局,管轄局,受持番号,郵便番号,市区町村,町域,範囲,世帯数2020年国勢調査\n' + now().map(t => [t.o.name, t.o.parent, t.o.codes.map(mask).join(' '), fmt(t.code), t.city, t.town, t.note, t.hh].map(q).join(',')).join('\n')).then(() => b.textContent = 'コピーしました', () => b.textContent = 'コピーできませんでした'); }
 };
 $('q').oninput = () => { lim = 80; list(); $('body').scrollTop = 0; }; $('q').onfocus = () => { if (!wide.matches) sheetTo(2); }; $('q').onkeydown = e => { if (e.key == 'Enter') e.target.blur(); };
@@ -196,7 +203,7 @@ const text = u => fetch(u).then(r => { if (!r.ok) throw new Error(u + ' ' + r.st
 const paintAreas = j => { for (const f of j.features) { const o = O[f.id]; f.properties.cl = HL[o.hue][o.tint]; f.properties.cd = HD[o.hue][o.tint]; } areas = j; };
 sheetTo(1);
 try {
-  const [a, b, c] = await Promise.all(['offices.json?v=7', 'areas-lite.json?v=7', 'towns.csv?v=7'].map(text));
+  const [a, b, c] = await Promise.all(['offices.json?v=8', 'areas-lite.json?v=8', 'towns.csv?v=8'].map(text));
   O = JSON.parse(a); for (const o of O) { by[o.name] = o; (P[o.parent] ||= []).push(o); o.t = []; }
   for (const p in P) P[p].sort((x, y) => (y.name == p) - (x.name == p));
   paintAreas(JSON.parse(b));
@@ -212,17 +219,19 @@ try {
   window.__map = map;
   map.touchZoomRotate.disableRotation();
   map.addControl(new ml.ScaleControl({ maxWidth: 90 }), 'bottom-left'); map.addControl(new ml.AttributionControl({ compact: true }), 'bottom-right');
+  map.setMissingStyleImageResolver(id => { if (id.startsWith('pin#') && !map.hasImage(id)) map.addImage(id, pinImage(id.slice(3)), { pixelRatio: 3 }); });
   map.once('load', () => { if (sel.length) { sync(); show(); } });
   map.on('click', e => {
     const at = l => map.getLayer(l) ? map.queryRenderedFeatures(e.point, { layers: [l] })[0]?.properties : null, deep = map.getZoom() >= 10.8;
+    if (map.getZoom() >= 8.5) { const { x, y } = e.point, f = map.queryRenderedFeatures([[x - 6, y - 4], [x + 6, y + 4]], { layers: ['o-pin'] })[0]; if (f) return tapPin(f.properties.name); }
     if (deep) { const t = at('z-fill'); if (t?.p) { const r = T.find(x => x.code == t.p); if (r) return pick(r, 0); } }
     const n = (!deep && at('s-ext')?.o) || at('a-fill')?.o; if (n) { if (deep && sel.includes(n)) return; toggle(n); }
   });
   } else {
-    const { flat } = await import('./flat.js');
-    map = flat('map', { state: () => ({ base, sel, areas, dark: dark(), selected: selData(), zips: zipData(), pin: pin?.code }) });
+    const { flat } = await import('./flat.js?v=8');
+    map = flat('map', { state: () => ({ base, sel, areas, dark: dark(), selected: selData(), zips: zipData(), pins: pinData(), pin: pin?.code }) });
     $('tilt').hidden = true;
-    map.on('office', toggle); map.on('town', c => { const r = T.find(x => x.code == c); if (r) pick(r, 0); });
+    map.on('office', toggle); map.on('pin', tapPin); map.on('town', c => { const r = T.find(x => x.code == c); if (r) pick(r, 0); });
     show(); sync();
   }
   text('areas.json').then(j => { paintAreas(JSON.parse(j)); map.getSource('areas')?.setData(areas); map.getSource('sel')?.setData(selData()); }).catch(() => {});
